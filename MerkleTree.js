@@ -5,7 +5,7 @@
 
 function concatHashes(a, b) {
     return `Hash(${a} + ${b})`;
-} 
+}
 
 
 class MerkleTree {
@@ -16,16 +16,15 @@ class MerkleTree {
     /** Recurcive, layer by layer concatenate leaves.
      * returns: Merkle root
      */
-    getConcatLeaves(leaves){
+    getConcatLeaves(leaves) {
         if (leaves.length == 1) {
             return leaves[0];
-        }
-        else {
+        } else {
             const concatLeaves = [];
-            for (let i = 0; i < leaves.length; i+=2) {
+            for (let i = 0; i < leaves.length; i += 2) {
                 const l1 = leaves[i];
-                const l2 = leaves[i+1];
-                if (l2){
+                const l2 = leaves[i + 1];
+                if (l2) {
                     concatLeaves.push(concatHashes(l1, l2));
                 } else {
                     concatLeaves.push(l1);
@@ -37,7 +36,7 @@ class MerkleTree {
 
     /** Merkle proof  
      * returns: chain of complimentary hashes, e.g. for index=0 [B, CD, EFGH]
-    */
+     */
     getProof(index, layer = this.leaves, proof = []) {
         if (layer.length === 1) return proof;
         const newLayer = [];
@@ -47,11 +46,10 @@ class MerkleTree {
             if (!right) {
                 // end of layer
                 newLayer.push(left);
-            }
-            else {
+            } else {
                 newLayer.push(concatHashes(left, right));
                 // check index
-                if (i === index || (i+1) === index) {
+                if (i === index || (i + 1) === index) {
                     let leftLeaf = !(index % 2);
                     proof.push({
                         hash: leftLeaf ? right : left,
@@ -68,8 +66,20 @@ class MerkleTree {
 
 
 function verifyProof(proof, nodeHash, rootHash) {
-    // TODO Verify proof chain
+    let currentHash = nodeHash;
+
+    for (const step of proof) {
+        if (step.left) {
+            // step.hash is on the left
+            currentHash = concatHashes(step.hash, currentHash);
+        } else {
+            // step.hash is on the right
+            currentHash = concatHashes(currentHash, step.hash);
+        }
+    }
+
+    return currentHash === rootHash;
 }
 
 
-module.exports = {MerkleTree, verifyProof }
+module.exports = { MerkleTree, verifyProof }
